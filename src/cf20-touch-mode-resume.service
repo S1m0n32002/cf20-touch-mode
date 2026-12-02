@@ -1,0 +1,10 @@
+[Unit]
+Description=Restore touch/pen mode on Panasonic CF-20 after standby
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cf20-touch-mode restore
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+import os, sys, glob, time
+
+STATE_FILE = "/var/lib/cf20-touch-mode/mode"
+MODES = {
+    "touch":     0x00,
+    "pen-touch": 0x01,
+    "glove":     0x02,
+    "water":     0x03,
+    "pen":       0x04,
+}
+
+def find_hidraw():
+    for path in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+        try:
+            with open(f"{path}/device/uevent") as f:
+                content = f.read().lower()
+            if "0eef" in content and "c066" in content:
+                return f"/dev/{path.split('/')[-1]}"
+        except OSError:
+            pass
+    return None
+
+def send_mode(dev, mode_byte):
+    pkt_set = bytes([0x03, 0x04, 0x3f, 0x65, 0x01, mode_byte]) + bytes(58)
+    pkt_qry = bytes([0x03, 0x04, 0x3f, 0x65, 0x00, 0x00]) + bytes(58)
+    with open(dev, "wb", buffering=0) as fd:
+        fd.write(pkt_set)
+        time.sleep(0.115)
+        fd.write(pkt_qry)
+        time.sleep(0.030)
+        fd.write(pkt_qry)
+
+def get_saved_mode():
+    try:
+        with open(STATE_FILE) as f:
+            m = f.read().strip()
+            if m in MODES:
+                return m
+    except OSError:
+        pass
+    return "pen-touch"
+
+def save_mode(mode):
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    with open(STATE_FILE, "w") as f:
+        f.write(mode + "\n")
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or (sys.argv[1] not in MODES and sys.argv[1] != "restore"):
+        print("Usage: cf20-touch-mode <pen-touch|pen|touch|glove|water|restore>")
+        sys.exit(1)
+
+    if os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", os.path.abspath(__file__), sys.argv[1]])
+
+    mode = get_saved_mode() if sys.argv[1] == "restore" else sys.argv[1]
+    dev = find_hidraw()
+    if not dev:
+        print("Controller eGalax 0eef:c066 not found!")
+        sys.exit(1)
+    send_mode(dev, MODES[mode])
+    if sys.argv[1] != "restore":
+        save_mode(mode)
+    print(f"'{mode}' (0x{MODES[mode]:02x}) mode activated on {dev}")

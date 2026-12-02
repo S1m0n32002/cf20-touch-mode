@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "S1m0n32002"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Change Touchscreen and Active Pen Mode on Panasonic Toughbook CF-20",
+        "Icon": "input-tablet",
+        "Id": "org.kde.plasma.cf20touchmode",
+        "License": "MIT",
+        "Name": "CF-20 Touch Mode",
+        "Version": "0.1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}
